@@ -22,7 +22,7 @@ const D=[["Canja de galinha", "Sopa de legumes e frango", "Creme de abóbora", "
 const C=[["Domingo","🍲","#FF8A80"],["Segunda","🍝","#FFD166"],["Terça","🌍","#8FD3F4"],["Quarta","🍳","#FFB4A2"],["Quinta","🥘","#FFB26B"],["Sexta","🍕","#F78FB3"],["Sábado","👩‍🍳","#B8A9E3"],["Sides","🥕","#9BD770"]];
 let S={fav:[],plan:{}},tab=0,cat=0,q="",pick=null;
 try{S=Object.assign(S,JSON.parse(localStorage.getItem("menu27")||"{}"))}catch(e){}
-const N=D.map(d=>d.length);S.add=S.add||D.map(()=>[]);const apply=()=>D.forEach((d,i)=>{d.length=N[i];d.push(...S.add[i])});apply();
+const N=D.map(d=>d.length);S.add=S.add||D.map(()=>[]);const B=D.map(d=>[...d]);const apply=()=>{S.ren=S.ren||{};D.forEach((d,i)=>{d.length=0;d.push(...B[i],...S.add[i])});for(const k in S.ren){const[a,b]=k.split("-");D[a][b]=S.ren[k]}};apply();
 const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const store=()=>{try{localStorage.setItem("menu27",JSON.stringify(S))}catch(e){}};
 let db=null,uid=null;
@@ -31,7 +31,7 @@ async function push(){if(!uid)return;const{error}=await db.from("menu_state").up
 if(!error){S.dirty=false;store()}estado(error?"⚠️ Guardado só no telemóvel":"✅ Sincronizado")}
 const save=()=>{S.dirty=true;store();push()};
 const $=id=>document.getElementById(id),name=k=>{const[a,b]=k.split("-");return D[a][b]};
-const row=k=>`<div class="row" style="--c:${C[k.split("-")[0]][2]}"><span>${esc(name(k))}</span>${+k.split("-")[1]>=N[k.split("-")[0]]?`<button data-x="${k}" aria-label="Apagar">🗑️</button>`:""}<button data-f="${k}" aria-label="Favorita">${S.fav.includes(k)?"❤️":"🤍"}</button></div>`;
+const row=k=>`<div class="row" style="--c:${C[k.split("-")[0]][2]}"><span>${esc(name(k))}</span><button data-e="${k}" aria-label="Substituir">✏️</button><button data-x="${k}" aria-label="Retirar">🗑️</button><button data-f="${k}" aria-label="Favorita">${S.fav.includes(k)?"❤️":"🤍"}</button></div>`;
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 function list(){const keys=q?D.flatMap((d,a)=>d.map((_,b)=>a+"-"+b)).filter(k=>name(k)&&norm(name(k)).includes(norm(q))):D[cat].map((_,b)=>cat+"-"+b).filter(name);$("l").innerHTML=keys.map(row).join("")||"<p>Nada encontrado.</p>"}
 const opts=(c,sel)=>D[c].map((t,b)=>t?`<option value="${c}-${b}" ${sel==c+"-"+b?"selected":""}>${S.fav.includes(c+"-"+b)?"❤️ ":""}${esc(t)}</option>`:"").join("");
@@ -46,7 +46,7 @@ const url=v.toDataURL("image/png"),blob=await(await fetch(url)).blob(),file=new 
 $("img").innerHTML=`<img src="${url}" alt="Menu da semana" style="width:100%;border-radius:16px"><a href="${url}" download="menu-da-semana.png"><button class="big">⬇️ Guardar imagem</button></a>`+(navigator.canShare?.({files:[file]})?`<button class="big" id="sh">📤 Partilhar</button>`:"");
 if($("sh"))$("sh").onclick=()=>navigator.share({files:[file]}).catch(()=>{})}
 function draw(){let h="";
-if(tab==0){h=`<h1>👩‍🍳 O Nosso Menu 2027</h1><div class="chips">${C.map((c,i)=>`<button data-c="${i}" class="${i==cat?"on":""}" style="--c:${c[2]}">${c[1]} ${c[0]}</button>`).join("")}</div><input id="s" type="search" placeholder="Procurar em todo o menu…"><input id="nv" maxlength="80" placeholder="Nova ideia para ${C[cat][0]}…"><button class="big" data-a="1">＋ Adicionar ideia</button><div id="l"></div>`}
+if(tab==0){h=`<h1>👩‍🍳 O Nosso Menu 2027</h1><div class="chips">${C.map((c,i)=>`<button data-c="${i}" class="${i==cat?"on":""}" style="--c:${c[2]}">${c[1]} ${c[0]}</button>`).join("")}</div><input id="s" type="search" placeholder="Procurar em todo o menu…"><input id="nv" maxlength="80" placeholder="Nova ideia para ${C[cat][0]}…"><button class="big" data-a="1">＋ Adicionar ideia</button><div id="l"></div><button class="big" data-o="1">↩️ Repor receitas originais</button>`}
 if(tab==1)h=`<h1>❤️ Favoritas</h1>`+(S.fav.map(row).join("")||"<p>Toca em 🤍 para guardar uma ideia aqui.</p>");
 if(tab==2){h=`<h1>🎲 Surpreende-me</h1><button class="big" data-r="1">Sortear jantar</button>`+(pick?row(pick[0])+row(pick[1]):"")}
 if(tab==3)h=`<h1>📅 A minha semana</h1>`+C.slice(0,7).map((c,i)=>`<label style="--c:${c[2]}">${c[1]} ${c[0]}<select data-p="${i}"><option value="">Escolher prato…</option>${opts(i,S.plan[i])}</select><select data-s="${i}"><option value="">🥕 Acompanhamento…</option>${opts(7,S.side?.[i])}</select></label>`).join("")+`<button class="big" data-img="1">🖼️ Criar imagem do menu</button><div id="img"></div>`;
@@ -61,7 +61,10 @@ if(d.c){cat=+d.c;q=""}
 if(d.f){S.fav=S.fav.includes(d.f)?S.fav.filter(k=>k!=d.f):[...S.fav,d.f];save()}
 if(d.r){const r=n=>Math.floor(Math.random()*n),a=r(7),any=i=>{const k=D[i].map((_,b)=>i+"-"+b).filter(name);return k[r(k.length)]};pick=[any(a),any(7)]}
 if(d.a){const t=$("nv").value.trim();if(t){D[cat].push(t);S.add[cat].push(t);q="";save()}}
-if(d.x){const[a,n]=d.x.split("-").map(Number);D[a][n]=S.add[a][n-N[a]]="";S.fav=S.fav.filter(k=>k!=d.x);if(S.plan[a]==d.x)delete S.plan[a];if(pick&&pick.includes(d.x))pick=null;save()}
+if(d.x||d.e){const k=d.x||d.e;let t="";
+if(d.e){t=(prompt("Substituir por:",name(k))||"").trim();if(!t)return}else if(!confirm("Retirar «"+name(k)+"»?"))return;
+S.ren[k]=t;apply();S.fav=S.fav.filter(f=>f!=k);for(const o of[S.plan,S.side||{}])for(const i in o)if(o[i]==k&&!t)delete o[i];if(pick&&pick.includes(k))pick=null;save()}
+if(d.o){if(!confirm("Repor todas as receitas originais?"))return;for(const k in S.ren){const[a,b]=k.split("-");if(+b<N[a])delete S.ren[k]}apply();save()}
 const x=document.querySelector(".chips")?.scrollLeft;draw();if(x)document.querySelector(".chips").scrollLeft=x;scrollTo(0,y)};
 document.onchange=e=>{const{p,s}=e.target.dataset;if(p){S.plan[p]=e.target.value;save()}if(s){S.side=S.side||{};S.side[s]=e.target.value;save()}if(p||s)$("img").innerHTML=""};
 draw();
