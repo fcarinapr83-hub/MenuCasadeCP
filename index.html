@@ -34,15 +34,28 @@ const $=id=>document.getElementById(id),name=k=>{const[a,b]=k.split("-");return 
 const row=k=>`<div class="row" style="--c:${C[k.split("-")[0]][2]}"><span>${esc(name(k))}</span>${+k.split("-")[1]>=N[k.split("-")[0]]?`<button data-x="${k}" aria-label="Apagar">🗑️</button>`:""}<button data-f="${k}" aria-label="Favorita">${S.fav.includes(k)?"❤️":"🤍"}</button></div>`;
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 function list(){const keys=q?D.flatMap((d,a)=>d.map((_,b)=>a+"-"+b)).filter(k=>name(k)&&norm(name(k)).includes(norm(q))):D[cat].map((_,b)=>cat+"-"+b).filter(name);$("l").innerHTML=keys.map(row).join("")||"<p>Nada encontrado.</p>"}
+const opts=(c,sel)=>D[c].map((t,b)=>t?`<option value="${c}-${b}" ${sel==c+"-"+b?"selected":""}>${S.fav.includes(c+"-"+b)?"❤️ ":""}${esc(t)}</option>`:"").join("");
+async function imagem(){const v=document.createElement("canvas");v.width=1080;v.height=1350;const g=v.getContext("2d");
+const txt=(t,x,y,s,w,peso="bold")=>{g.font=`${peso} ${s}px system-ui,sans-serif`;while(g.measureText(t).width>w&&s>18)g.font=`${peso} ${--s}px system-ui,sans-serif`;g.fillText(t,x,y,w)};
+const caixa=(x,y,w,a,cor)=>{g.fillStyle=cor;g.strokeStyle="#3A2E39";g.lineWidth=4;g.beginPath();g.moveTo(x+28,y);g.arcTo(x+w,y,x+w,y+a,28);g.arcTo(x+w,y+a,x,y+a,28);g.arcTo(x,y+a,x,y,28);g.arcTo(x,y,x+w,y,28);g.fill();g.stroke()};
+g.fillStyle="#FFF4DC";g.fillRect(0,0,1080,1350);g.textAlign="center";g.fillStyle="#3A2E39";
+txt("👩‍🍳 O Nosso Menu 🍲",540,100,66,1000);txt("🍕 A nossa semana 🥕",540,160,36,1000,"normal");
+C.slice(0,7).forEach((c,i)=>{const y=195+i*160;caixa(40,y,1000,144,c[2]);g.fillStyle="#3A2E39";g.textAlign="center";txt(c[1],120,y+80,62,110);txt(c[0],120,y+125,26,140);
+g.textAlign="left";const p=S.plan[i]&&name(S.plan[i]),s=S.side?.[i]&&name(S.side[i]);txt(p||"Por escolher",220,y+68,40,790);if(s)txt("🥕 com "+s,220,y+116,30,790,"normal")});
+const url=v.toDataURL("image/png"),blob=await(await fetch(url)).blob(),file=new File([blob],"menu-da-semana.png",{type:"image/png"});
+$("img").innerHTML=`<img src="${url}" alt="Menu da semana" style="width:100%;border-radius:16px"><a href="${url}" download="menu-da-semana.png"><button class="big">⬇️ Guardar imagem</button></a>`+(navigator.canShare?.({files:[file]})?`<button class="big" id="sh">📤 Partilhar</button>`:"");
+if($("sh"))$("sh").onclick=()=>navigator.share({files:[file]}).catch(()=>{})}
 function draw(){let h="";
 if(tab==0){h=`<h1>👩‍🍳 O Nosso Menu 2027</h1><div class="chips">${C.map((c,i)=>`<button data-c="${i}" class="${i==cat?"on":""}" style="--c:${c[2]}">${c[1]} ${c[0]}</button>`).join("")}</div><input id="s" type="search" placeholder="Procurar em todo o menu…"><input id="nv" maxlength="80" placeholder="Nova ideia para ${C[cat][0]}…"><button class="big" data-a="1">＋ Adicionar ideia</button><div id="l"></div>`}
 if(tab==1)h=`<h1>❤️ Favoritas</h1>`+(S.fav.map(row).join("")||"<p>Toca em 🤍 para guardar uma ideia aqui.</p>");
 if(tab==2){h=`<h1>🎲 Surpreende-me</h1><button class="big" data-r="1">Sortear jantar</button>`+(pick?row(pick[0])+row(pick[1]):"")}
-if(tab==3)h=`<h1>📅 A minha semana</h1>`+C.slice(0,7).map((c,i)=>`<label style="--c:${c[2]}">${c[1]} ${c[0]}<select data-p="${i}"><option value="">Escolher…</option>${D[i].map((t,b)=>t?`<option value="${i}-${b}" ${S.plan[i]==i+"-"+b?"selected":""}>${S.fav.includes(i+"-"+b)?"❤️ ":""}${esc(t)}</option>`:"").join("")}</select></label>`).join("");
+if(tab==3)h=`<h1>📅 A minha semana</h1>`+C.slice(0,7).map((c,i)=>`<label style="--c:${c[2]}">${c[1]} ${c[0]}<select data-p="${i}"><option value="">Escolher prato…</option>${opts(i,S.plan[i])}</select><select data-s="${i}"><option value="">🥕 Acompanhamento…</option>${opts(7,S.side?.[i])}</select></label>`).join("")+`<button class="big" data-img="1">🖼️ Criar imagem do menu</button><div id="img"></div>`;
 $("m").innerHTML=h;$("n").innerHTML=["🍽️ Menu","❤️","🎲","📅"].map((t,i)=>`<button data-t="${i}" class="${i==tab?"on":""}">${t}</button>`).join("");
 if(tab==0){$("s").value=q;$("s").oninput=e=>{q=e.target.value;list()};list()}}
 function festa(b){const r=b.getBoundingClientRect();["🍓","🍕","🥕","✨","🍳"].forEach((t,i)=>{const s=document.createElement("span");s.className="pop";s.textContent=t;s.style.cssText=`left:${r.left}px;top:${r.top}px;--x:${(i-2)*30}px`;document.body.append(s);setTimeout(()=>s.remove(),800)})}
 document.onclick=e=>{const b=e.target.closest("button");if(!b||b.closest("form"))return;if(b.dataset.r||(b.dataset.f&&!S.fav.includes(b.dataset.f)))festa(b);const d=b.dataset,y=scrollY;
+if(d.img){imagem();return}
+if(b.id=="sh"||b.closest("a"))return;
 if(d.t){tab=+d.t;draw();scrollTo(0,0);return}
 if(d.c){cat=+d.c;q=""}
 if(d.f){S.fav=S.fav.includes(d.f)?S.fav.filter(k=>k!=d.f):[...S.fav,d.f];save()}
@@ -50,7 +63,7 @@ if(d.r){const r=n=>Math.floor(Math.random()*n),a=r(7),any=i=>{const k=D[i].map((
 if(d.a){const t=$("nv").value.trim();if(t){D[cat].push(t);S.add[cat].push(t);q="";save()}}
 if(d.x){const[a,n]=d.x.split("-").map(Number);D[a][n]=S.add[a][n-N[a]]="";S.fav=S.fav.filter(k=>k!=d.x);if(S.plan[a]==d.x)delete S.plan[a];if(pick&&pick.includes(d.x))pick=null;save()}
 const x=document.querySelector(".chips")?.scrollLeft;draw();if(x)document.querySelector(".chips").scrollLeft=x;scrollTo(0,y)};
-document.onchange=e=>{const p=e.target.dataset.p;if(p){S.plan[p]=e.target.value;save()}};
+document.onchange=e=>{const{p,s}=e.target.dataset;if(p){S.plan[p]=e.target.value;save()}if(s){S.side=S.side||{};S.side[s]=e.target.value;save()}if(p||s)$("img").innerHTML=""};
 draw();
 async function sync(){const{data:{session}}=await db.auth.getSession();if(!session)return;uid=session.user.id;document.getElementById("f").hidden=true;
 if(S.dirty)return push();
